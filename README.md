@@ -1,2 +1,23 @@
 # NQueens
 NQueens Problem solved with A-Star and SAT-Reduction. For the Artificial Intelligence Course of MARR (Master Artificial Intelligence and Robotics Rome) of 2025/26
+
+## Why N-Queens? 
+
+Amongst the proposed problems, I picked N-Queens simply because I really like chess. As for why the SAT reduction, this is also simple: I quite like logic as well ;).
+
+## How is this repository going to be structured 
+
+As it would be clear by looking at the commits, I am writing this before any single line of code. This is because I want to test my ability to plan in advance and actually follow a given structure. Moreover, thinking the problem through before starting to write any code is the best approach anyway (see [this nice book](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/index.html)). 
+
+First of all, everything is going to be written in c++, since I want to practice the language while producing efficient code with a language that will not get in the way during metrics profiling. For the A Star implementation, I am planning to use templates. The A Star algorithm instance will be a template of 4 typenames: 
+
+- A `ProblemNode` with the relevant information of that problem node. We will assume that whatever we receive as node, it will have an `expand()` method.
+- A `Heuristic` function object that supports a function call of type `obj(dst,src)` with destination and source being the goal and the source. When the goal is implicit we will set `dst` equal to source;
+- A `Cost` function object that supports a similar function call as heuristic, but this time for computing the traversal cost (not the total cost, which is handled iteratively by the algorithm);
+- A `Goal` function objects that asks for a node and tells us if it's the goal or not; I've yet to decide if I should allow a destination and a source for this or not. 
+
+The algorithm will take an initial node, an heuristic function, a cost function, a goal function and - eventually - a goal node as input. It will then insert the first node in the queue and follow with the algorithm structure that was given as reference, expanding the node - which is the same as executing every action and updating the explored and frontier set/queue accordingly. 
+
+This structure will allow to change up heuristics, cost functions and goals in whatever way as long as they obey the given constraints. 
+
+As for the SAT conversion, I'm thinking about writing a toSAT function that simply writes the problem into a DIMACS format. I have already prepared the CNF formulas for the N queens problem. In paper. 
