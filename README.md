@@ -14,7 +14,7 @@ First of all, everything is going to be written in c++, since I want to practice
 - A `ProblemNode` with the relevant information of that problem node. We will assume that whatever we receive as node, it will have an `expand()` method.
 - A `Heuristic` function object that supports a function call of type `obj(dst,src)` with destination and source being the goal and the source. When the goal is implicit we will set `dst` equal to source;
 - A `Cost` function object that supports a similar function call as heuristic, but this time for computing the traversal cost (not the total cost, which is handled iteratively by the algorithm);
-- A `Goal` function objects that asks for a node and tells us if it's the goal or not; I've yet to decide if I should allow a destination and a source for this or not. 
+- A `Goal` function objects that asks for a node and tells us if it's the goal or not. To make it easy to wrap heuristic functions inside the goal function I'm going to model the AStar algorithms as to expect goal functors to ask for dest and source just like the aforementioned heuristic and cost functions
 
 The algorithm will take an initial node, an heuristic function, a cost function, a goal function and - eventually - a goal node as input. It will then insert the first node in the queue and follow with the algorithm structure that was given as reference, expanding the node - which is the same as executing every action and updating the explored and frontier set/queue accordingly. 
 
