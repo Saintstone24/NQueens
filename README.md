@@ -14,10 +14,14 @@ First of all, everything is going to be written in c++, since I want to practice
 - A `ProblemNode` with the relevant information of that problem node. We will assume that whatever we receive as node, it will have an `expand()` method.
 - A `Heuristic` function object that supports a function call of type `obj(dst,src)` with destination and source being the goal and the source. When the goal is implicit we will set `dst` equal to source;
 - A `Cost` function object that supports a similar function call as heuristic, but this time for computing the traversal cost (not the total cost, which is handled iteratively by the algorithm);
-- A `Goal` function objects that asks for a node and tells us if it's the goal or not. To make it easy to wrap heuristic functions inside the goal function I'm going to model the AStar algorithms as to expect goal functors to ask for dest and source just like the aforementioned heuristic and cost functions
+- A `Goal` function objects that asks for a node and tells us if it's the goal or not. To make it easy to wrap heuristic functions inside the goal function I'm going to model the AStar algorithms as to expect goal functors to ask for dest and source just like the aforementioned heuristic and cost functions.
 
 The algorithm will take an initial node, an heuristic function, a cost function, a goal function and - eventually - a goal node as input. It will then insert the first node in the queue and follow with the algorithm structure that was given as reference, expanding the node - which is the same as executing every action and updating the explored and frontier set/queue accordingly. 
 
 This structure will allow to change up heuristics, cost functions and goals in whatever way as long as they obey the given constraints. 
 
 As for the SAT conversion, I'm thinking about writing a toSAT function that simply writes the problem into a DIMACS format. I have already prepared the CNF formulas for the N queens problem. In paper. 
+
+## Benchmarks
+
+To see how the algorithm performs I've built a recursive Runner that calls itself mutliple times up to a base case that stops the recursion. This is quite heavy notationwise but that's the only reasonable approach I've found while looking online. To take advantage of templates N is to be known at compile time and for this reason it was not possible to build a simple for loop from the lowest number (4) to the highest one (32). I've made two benchmarkers, the first one to test this logic out and the second one adding cross validation. The code is in great part a copy of the first piece of code but I wanted to try since I was not seeing as I wanted a line (in log scale!) increasing as N increased, which is what I expected since N-Queens is NP. The other experiment I did showed this in some way or another.
