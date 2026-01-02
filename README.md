@@ -25,3 +25,26 @@ As for the SAT conversion, I'm thinking about writing a toSAT function that simp
 ## Benchmarks
 
 To see how the algorithm performs I've built a recursive Runner that calls itself mutliple times up to a base case that stops the recursion. This is quite heavy notationwise but that's the only reasonable approach I've found while looking online. To take advantage of templates N is to be known at compile time and for this reason it was not possible to build a simple for loop from the lowest number (4) to the highest one (32). I've made two benchmarkers, the first one to test this logic out and the second one adding cross validation. The code is in great part a copy of the first piece of code but I wanted to try since I was not seeing as I wanted a line (in log scale!) increasing as N increased, which is what I expected since N-Queens is NP. The other experiment I did showed this in some way or another.
+
+## SAT 
+
+The N-Queens problem can be reduced to a SAT problem by defining boolean variables `q_ij`, where `q_ij` is true if and only if a queen is placed at column i and row j. What we have then is that for every queen - one variable that is true - then there must not be any queen in the same row nor in the same column or the same diagonal. This is all fully expressed by the following formula:
+![equation1](https://latex.codecogs.com/svg.image?\begin{align*}\bigwedge_{i=1}^{N}\bigwedge_{j=1}^{N}\Bigg(q_{ij}\to&\left(\bigwedge_{\substack{l=1\\l\neq&space;i}}^{N}\neg&space;q_{lj}\right)\wedge\\&\left(\bigwedge_{\substack{m=1\\m\neq&space;j}}^{N}\neg&space;q_{im}\right)\wedge\\&\left(\bigwedge_{(r,t)\in&space;S_{ij}}\neg&space;q_{rt}\right)\Bigg)\end{align*})
+
+Where:
+- i, l, r represent column indices.
+- j, m, t represent row indices.
+- `S_ij` is the set of index pairs such that the absolute value of the difference between row indexes equals the one of column indexes, that is: 
+
+![equation2](https://latex.codecogs.com/svg.image?S_{ij}=\{(r,t)\mid&space;1\le&space;r,t\le&space;N,(r,t)\neq(i,j),|r-i|=|t-j|\})
+
+To transform this into CNF, we rely on the following: 
+![equation3](https://latex.codecogs.com/svg.image?q_{ij}\to(\text{Constraint}_1\land\text{Constraint}_2\dots)\implies\neg&space;q_{ij}\lor(\text{Constraint}_1\land\text{Constraint}_2\dots)\implies(\neg&space;q_{ij}\lor\text{Constraint}_1)\land(\neg&space;q_{ij}\lor\text{Constraint}_2)\dots)
+
+This results in the almost complete CNF formula:
+![equation4](https://latex.codecogs.com/svg.image?$$\begin{align*}\bigwedge_{i=1}^{N}\bigwedge_{j=1}^{N}\Bigg(&\left(\bigwedge_{\substack{l=1\\l\neq&space;i}}^{N}(\neg&space;q_{ij}\lor\neg&space;q_{lj})\right)\wedge\\&\left(\bigwedge_{\substack{m=1\\m\neq&space;j}}^{N}(\neg&space;q_{ij}\lor\neg&space;q_{im})\right)\wedge\\&\left(\bigwedge_{(r,t)\in&space;S_{ij}}(\neg&space;q_{ij}\lor\neg&space;q_{rt})\right)\Bigg)\end{align*}$$)
+
+To complete it, we need to enforce that at least one queen exists per row (or column). The good thing is that this is already in CNF: 
+
+![equation5](https://latex.codecogs.com/svg.image?$\bigwedge_{i=1}^{N}(\bigvee_{j=1}^{N}q_{ij})$)
+
