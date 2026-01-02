@@ -29,22 +29,44 @@ To see how the algorithm performs I've built a recursive Runner that calls itsel
 ## SAT 
 
 The N-Queens problem can be reduced to a SAT problem by defining boolean variables `q_ij`, where `q_ij` is true if and only if a queen is placed at column i and row j. What we have then is that for every queen - one variable that is true - then there must not be any queen in the same row nor in the same column or the same diagonal. This is all fully expressed by the following formula:
-![equation1](https://latex.codecogs.com/svg.image?\begin{align*}\bigwedge_{i=1}^{N}\bigwedge_{j=1}^{N}\Bigg(q_{ij}\to&\left(\bigwedge_{\substack{l=1\\l\neq&space;i}}^{N}\neg&space;q_{lj}\right)\wedge\\&\left(\bigwedge_{\substack{m=1\\m\neq&space;j}}^{N}\neg&space;q_{im}\right)\wedge\\&\left(\bigwedge_{(r,t)\in&space;S_{ij}}\neg&space;q_{rt}\right)\Bigg)\end{align*})
+
+``` text
+\begin{align*}
+\bigwedge_{i=1}^{N} \bigwedge_{j=1}^{N} \Bigg( q_{ij} \implies & \left( \bigwedge_{\substack{l=1 \\ l \neq i}}^{N} \neg q_{lj} \right) \wedge \\ 
+& \left( \bigwedge_{\substack{m=1 \\ m \neq j}}^{N} \neg q_{im} \right) \wedge \\
+& \left( \bigwedge_{(r, t) \in S_{ij}} \neg q_{rt} \right) \Bigg)
+\end{align*}
+```
 
 Where:
 - i, l, r represent column indices.
 - j, m, t represent row indices.
 - `S_ij` is the set of index pairs such that the absolute value of the difference between row indexes equals the one of column indexes, that is: 
 
-![equation2](https://latex.codecogs.com/svg.image?S_{ij}=\{(r,t)\mid&space;1\le&space;r,t\le&space;N,(r,t)\neq(i,j),|r-i|=|t-j|\})
+``` text
+S_{ij} = \{ (r, t) \mid 1 \le r,t \le N, (r,t) \neq (i,j), |r-i| = |t-j| \}
+```
 
 To transform this into CNF, we rely on the following: 
-![equation3](https://latex.codecogs.com/svg.image?q_{ij}\to(\text{Constraint}_1\land\text{Constraint}_2\dots)\implies\neg&space;q_{ij}\lor(\text{Constraint}_1\land\text{Constraint}_2\dots)\implies(\neg&space;q_{ij}\lor\text{Constraint}_1)\land(\neg&space;q_{ij}\lor\text{Constraint}_2)\dots)
+
+``` text
+q_{ij} \to (\text{Constraint}_1 \land \text{Constraint}_2 \dots)\implies \neg q_{ij} \lor (\text{Constraint}_1 \land \text{Constraint}_2 \dots) \implies (\neg q_{ij} \lor \text{Constraint}_1) \land (\neg q_{ij} \lor \text{Constraint}_2) \dots.
+```
 
 This results in the almost complete CNF formula:
-![equation4](https://latex.codecogs.com/svg.image?$$\begin{align*}\bigwedge_{i=1}^{N}\bigwedge_{j=1}^{N}\Bigg(&\left(\bigwedge_{\substack{l=1\\l\neq&space;i}}^{N}(\neg&space;q_{ij}\lor\neg&space;q_{lj})\right)\wedge\\&\left(\bigwedge_{\substack{m=1\\m\neq&space;j}}^{N}(\neg&space;q_{ij}\lor\neg&space;q_{im})\right)\wedge\\&\left(\bigwedge_{(r,t)\in&space;S_{ij}}(\neg&space;q_{ij}\lor\neg&space;q_{rt})\right)\Bigg)\end{align*}$$)
+
+``` text
+\begin{align*}
+\bigwedge_{i=1}^{N} \bigwedge_{j=1}^{N} \Bigg( & \left( \bigwedge_{\substack{l=1 \\ l \neq i}}^{N} (\neg q_{ij} \lor \neg q_{lj}) \right) \wedge \\ 
+& \left( \bigwedge_{\substack{m=1 \\ m \neq j}}^{N} (\neg q_{ij} \lor \neg q_{im}) \right) \wedge \\
+& \left( \bigwedge_{(r, t) \in S_{ij}} (\neg q_{ij} \lor \neg q_{rt}) \right) \Bigg)
+\end{align*}
+```
 
 To complete it, we need to enforce that at least one queen exists per row (or column). The good thing is that this is already in CNF: 
 
-![equation5](https://latex.codecogs.com/svg.image?$\bigwedge_{i=1}^{N}(\bigvee_{j=1}^{N}q_{ij})$)
+``` text
+\bigwedge_{i=1}^{N} (\bigvee_{j=1}^{N} q_{ij})
+```
 
+What I am going to do now is simply write a function that takes N as input and produces a DIMACS file for the N queens problem and find a sat solver that can be called from the program itself to read the file and solve the SAT.
