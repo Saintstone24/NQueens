@@ -6,7 +6,7 @@
 using namespace std;
 
 int main() {
-    const int N = 8;
+    const int N = 16;
 
     cout << "=== N-Queens Solver (A* + Min-Conflicts Heuristic) ===" << endl;
 
