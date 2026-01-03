@@ -69,4 +69,9 @@ To complete it, we need to enforce that at least one queen exists per row (or co
 \bigwedge_{i=1}^{N} (\bigvee_{j=1}^{N} q_{ij})
 ```
 
-What I am going to do now is simply write a function that takes N as input and produces a DIMACS file for the N queens problem and find a sat solver that can be called from the program itself to read the file and solve the SAT.
+What I am going to do now is simply write a function that takes N as input and produces a DIMACS file for the N queens problem and find a sat solver that can be called from the program itself to read the file and solve the SAT. The SAT I landed on is *MiniSAT*, which I thought suited the task perfectly. MiniSAT is small and does exactly what I need while providing nothing more - even though the page claims that the solver was actually updated year after year after winning all the industrial categories of the SAT 2005 competition, as also stated on the man page. The man page was more than enough to figure out how the solver is used: 
+
+``` text
+    minisat [options] input-file result-output-file
+    minisat takes as input a plain or gzipped DIMACS formatted file. The satisfiability of this input problem is indicated both via standard output and the return value.
+```
