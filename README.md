@@ -75,3 +75,39 @@ What I am going to do now is simply write a function that takes N as input and p
     minisat [options] input-file result-output-file
     minisat takes as input a plain or gzipped DIMACS formatted file. The satisfiability of this input problem is indicated both via standard output and the return value.
 ```
+
+## Running the code
+
+To run the code, clone the repository, then from the root directory enter the docker directory and run the dedicated script.
+
+``` sh
+cd docker
+chmod u+x runcontainer.bash
+./runcontainer.bash
+```
+
+The bash script is just made of two silly commands to create the docker, copy the data from the `src` subdirectory and launch a tmux session inside the container. From the container one can compile whatever he wishes too and even test it with valgrind. If the file structure remains the same, these are two simple commands to build the code to test AStar and to test SAT.
+
+``` sh
+# From the AStarTests folder
+# Small test
+g++ -g -Wall main.cpp -o main
+./main
+# Big test
+g++ -g -Wall benchmark-astar.cpp -o benchmark-astar 
+./benchmark-astar 
+# Normally, ./benchmark-astar > results.m creates an octave compatible plot
+# From the SAT folder
+# Small test
+g++ -g -Wall maintester.cpp -o maintester
+./maintester
+# Big test
+g++ -g -Wall benchmark1.cpp -o benchmark1
+./benchmark1 
+# This also creates many .cnf files and a result.m file among other things.
+# For a complete testing 
+```
+
+I decided against adding octave to the visualize the plots since I did not want the container to be too heavy. If one wishes to visualize them, it is easy enough to tinker with the dockerfile or to either use the local machine directly. Personally, I have built everything over ubuntu noble: simply make sure to have a c++ compiling toolchain along with octave; to see the plots, use `octave --persist yourfile.m`. 
+
+Moreover, I also decided not to create a big test file with both AStar and SAT. This is more a style choice than anything else, as it would have been a matter of copying one main into the other. In fact, since the two solutions are fundamentally different and use completely different code, I did not want to mix them into a single bundle. 

@@ -70,8 +70,6 @@ struct NQueensNode{
 };
 
 
-// ==================== FOR TOMORROW ===============================
-
 template<int N>
 struct NQueensRepairHeuristic{
 
