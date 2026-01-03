@@ -1,0 +1,82 @@
+@startuml
+hide circles
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+title "A* Implementation Structure"
+
+package "Problem Domain" {
+    class "NQueensNode<N>" as ProblemNode {
+        + int queens[N]
+        + expand()
+        + operator<()
+        + operator==()
+    }
+    note bottom of ProblemNode
+        <b>Pure State</b>
+        Represents the board only
+    end note
+}
+
+package "Search Logic (Functors)" {
+    class "Heuristic<ProblemNode>" as Heuristic {
+        + operator()(goal, current)
+    }
+    class "CostFunction<ProblemNode>" as Cost {
+        + operator()(next, current)
+    }
+    class "GoalFunction<ProblemNode>" as Goal {
+        + operator()(goal, current)
+    }
+
+    ' Force horizontal alignment
+    Heuristic -[hidden]right- Cost
+    Cost -[hidden]right- Goal
+}
+
+package "A* Search" {
+    class "AStarNode<ProblemNode>" as SearchNode {
+        + ProblemNode node
+        + AStarNode* parent
+        + int f
+        + int g
+    }
+    note right of SearchNode
+        <b>Search Wrapper</b>
+        Wraps the State with costs
+        and a pointer to the parent
+        that created the node
+    end note
+
+    package "Comparators" {
+        class AStarNodePriorityComp {
+            (Orders by f-value (heuristic+cost))
+        }
+        class AStarNodeStateComp {
+            (Orders by (Problem)State only)
+        }
+    }
+
+    class "AStar<...>" as Algorithm {
+        - explored : Set<SearchNode, StateComp>
+        - frontier : PriorityQueue<SearchNode, PriorityComp>
+        + search()
+    }
+}
+
+' Force vertical spacing
+ProblemNode -[hidden]down- Cost
+Cost -[hidden]down- SearchNode
+
+ProblemNode <-- SearchNode : <<wraps>>
+SearchNode --- SearchNode : "\t\n\n\nparent\npoints to Explored set"
+
+Algorithm o-- SearchNode : manages
+Algorithm ..> Heuristic : uses
+Algorithm ..> Cost : uses
+Algorithm ..> Goal : uses
+Algorithm ..> AStarNodePriorityComp : uses
+Algorithm ..> AStarNodeStateComp : uses
+
+@enduml

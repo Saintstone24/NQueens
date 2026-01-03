@@ -1,0 +1,46 @@
+#+TITLE: A study on the N-Queens problem
+#+SUBTITLE: Implementing A* and SAT reduction on C++ for the Artificial Intelligence course of MARR (a.y 2025/26)
+#+DATE: \today
+
+# --- OPTION SETTINGS ---
+# Disable the default Org title generation so we can customize the title page manually
+#+OPTIONS: title:nil toc:nil
+
+# --- LATEX PACKAGES & STYLING ---
+#+LATEX_CLASS: article
+#+LATEX_HEADER: \usepackage[margin=1in]{geometry}
+# #+LATEX_HEADER: \usepackage{mathpazo}              % Palatino font
+#+LATEX_HEADER: \usepackage{hyperref}              % Clickable links for emails
+#+LATEX_HEADER: \usepackage{titlesec}              % Required to force page breaks
+#+LATEX_HEADER: \usepackage{subcaption}
+#+bibliography: bibliography.bib
+#+cite_export: biblatex
+#+latex_header: \PassOptionsToPackage{style=numeric, sorting=none}{biblatex}
+
+# --- GIF! ---
+#+LATEX_HEADER: \usepackage{movie15}
+
+# --- NEW PAGE PER SECTION ---
+# page break before every top-level section
+#+LATEX_HEADER: \newcommand{\sectionbreak}{\clearpage}
+
+#+LATEX: \author{\textbf{Pietrosanti Tommaso} \\ Sapienza University of Rome \\ \texttt{\href{mailto:pietrosanti.1994391@studenti.uniroma1.it}{pietrosanti.1994391@studenti.uniroma1.it}} \\ \texttt{\href{mailto:saintstone.t@gmail.com}{saintstone.t@gmail.com}}}
+#+LATEX: \maketitle
+#+LATEX: \thispagestyle{empty}
+#+LATEX: \clearpage
+
+# Table of Contents
+#+TOC: headlines 2
+
+* Introduction
+** Foreword
+** Supporting Software
+** Supporting Hardware
+* The Problem
+* A*
+* SAT Reduction
+* Results
+* Testing
+* Conclusions
+** Lessons learned
+** Afterword

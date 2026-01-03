@@ -1,0 +1,72 @@
+@startuml
+skinparam linetype ortho
+skinparam defaultTextAlignment center
+
+title "SAT Reduction Pipeline (N-Queens)"
+
+|#E1F5FE|Generation (satwriter.hpp)|
+start
+:<b>Input N</b> (Board Size);
+:<b>Define Mapping</b>
+(col, row) = (col * N) + row + 1;
+:<b>Calculate Clauses</b>
+(Using combinatorics);
+:<b>Write Header</b>
+"p cnf <N*N> <NumClauses>";
+
+partition "Constraint 1: Completeness" {
+    :For each Column;
+    :<b>Write Clause</b>
+    v_c,0 ... $v_c,N-1 0"
+    (At least one queen per col);
+}
+
+partition "Constraint 2: Conflicts" {
+    :Iterate all unique pairs of squares;
+    if (<b>Conflict possible</b>) then (yes)
+        note right
+            <b>Logic:</b>
+            1. Same Col (c_A == c_B)
+            2. Same Row (r_A == r_B)
+            3. Diagonal (|c_A - c_B| == |r_A - r_B|)
+        end note
+        :<b>Write Clause</b>
+        -A -B 0
+        (Not both A and B);
+    else (no)
+        :Skip;
+    endif
+}
+:<b>Output</b>: .cnf File;
+
+|#FFF3E0|External Solver (MiniSAT)|
+:<b>Execute System Command</b>
+"minisat problem.cnf solution.txt";
+:<b>Process CNF</b>
+:<b>Output</b>: solution.txt;
+
+|#E8F5E9|Interpretation (satreader.hpp)|
+:<b>Read solution.txt</b>;
+if (Header == "SAT"?) then (yes)
+    :<b>Read Literals</b>
+    Stream of integers;
+    while (Next Integer V != 0) is (integer exists)
+        if (V > 0 (Queen There)) then (yes)
+            :<b>Map to zero indexed matrix</b>
+            Idx = V - 1
+            Col = Idx / N
+            Row = Idx \% N;
+            :<b>Store Queen</b>
+            Board[Col] = Row;
+        else (no)
+            :Ignore;
+        endif
+    endwhile
+    :<b>Print Board</b>
+    Format: [ Qa1; Qb3; ... ];
+else (no)
+    :Print "UNSAT";
+endif
+
+stop
+@enduml
