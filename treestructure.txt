@@ -1,0 +1,48 @@
+.
+├── diagrams
+│   ├── AStarPlot1.png
+│   ├── AStarPlot2.png
+│   ├── AStar.png
+│   ├── AStar.puml
+│   ├── SATplot1.png
+│   ├── SATplot2.png
+│   ├── SAT.png
+│   └── SAT.puml
+├── docker
+│   ├── Dockerfile
+│   └── runcontainer.bash
+├── README.md
+├── report
+│   ├── main.org
+│   ├── main.pdf
+│   └── main.tex
+├── src
+│   ├── AStar
+│   │   └── astar.hpp
+│   ├── AStarTests
+│   │   ├── astar_cv.cpp
+│   │   ├── benchmark-astar.cpp
+│   │   ├── main.cpp
+│   │   └── results
+│   │       ├── benchmark-astar-1.ofig
+│   │       ├── benchmark-astar-2.ofig
+│   │       ├── cv_results.m
+│   │       ├── results2.m
+│   │       └── results.m
+│   ├── NQueens
+│   │   └── nqueens.hpp
+│   └── SAT
+│       ├── benchmark1.cpp
+│       ├── maintester.cpp
+│       ├── results
+│       │   ├── results_sat.m
+│       │   ├── satbenchmark1.ofig
+│       │   └── satbenchmark2.ofig
+│       ├── satreader.hpp
+│       └── satwriter.hpp
+├── test
+│   ├── arrayassign.cpp
+│   └── test
+└── treestructure.txt
+
+12 directories, 34 files
