@@ -34,13 +34,165 @@
 
 * Introduction
 ** Foreword
+For this homework, I decided to implement A* and a SAT reduction of the N-Queens problem in C++. I choose N-Queens because I recently started playing chess again and sticking to a chess board felt like a good idea; the SAT reduction was instead a more serious and personal tribute to a teaching figure I fondly appreciated during my Bachelor. My first formal introduction to Propositional Logic (and then First Order Logic, Dynamic Logic and others) was in the course "Logica e Metodi Probabilistici" (Logic and Probabilistic Methods) held by professor Maurizio Lenzerini (the logic part. Professor Leonardi was in charge of the probabilistic side). Having recently found out that professor Lenzerini retired from teaching, coming back to propositional logic made me think about his lectures, which were one of the most inspiring and fun I ever attended.
+
+While implementing A*, I focused on making it as modular and time efficient as possible. Even though the time efficiency may not be the best achievable, setting this goal allowed me to explore metaprogramming techniques which extended my coding repertoire. As for the modularity, the use of templates surely made implementing another problem or changing the heuristic or the cost function sufficiently easy.
+
+Since the A* code is completely made of templates, it all lives in the =.hpp= files directly. Same goes with the SAT reduction code, which could have been split in two files. However, since the =satwriter= (DIMACS file writer) and the =satreader= (DIMACS file reader + solver) are each made of a single function I have just left them both in their respective =.hpp= file as well.
+
 ** Supporting Software
+Since the C family is notoriously known for the risk of creating memory leaks in programs due to the lack of a garbage collector, I tested the code with =valgrind=, which did not find any error or leak. To realize the diagrams that will follow shortly, I used =octave= and =plantuml=.
+
 ** Supporting Hardware
-* The Problem
-* A*
-* SAT Reduction
-* Results
-* Testing
-* Conclusions
-** Lessons learned
-** Afterword
+All computations have been done with a GeForce 5060 Laptop GPU and a Ryzen 7 16 cores 5GHz processor. To be specific, the laptop used is a Lenovo LOQ 15 2025 (83JG LOQ 15A HP10), with 32GB of DDR5 memory; the operating system used was Ubuntu 24.04 LTS.
+
+* Task 2: Implementations
+** Task 2.1: Implementation of A*
+The implementation of the A* algorithm was designed with modularity and memory safety as the primary objectives. Thanks to C++ templates, the solver is decoupled from the specific problem domain, allowing it to function with any class that satisfies a specific interface (e.g., providing an =expand()= method).
+
+*** Architecture
+The core logic is encapsulated in the =AStar= struct, which accepts four template parameters:
+1. =ProblemNode=: The representation of the state (in this case, =NQueensNode=);
+2. =Heuristic=: A functor that support the function call =f(dest,src)= and acts as the heuristic;
+3. =Cost=: A functor that calculates the transition cost between two nodes and supports the same function call of the heuristic;
+4. =GoalF=: A functor like the other two that determines if we are in a goal state.
+
+A key design choice was the separation of the *Problem State* from the *Search Context*. As illustrated in Figure [[fig:astar_structure]], the =NQueensNode= contains only the board configuration (pure state), while the =AStarNode= wraps this state with search-specific metadata: $g$ (path cost), $f$ (total estimated cost), and a pointer to the parent node.
+
+#+CAPTION: UML Diagram of the A* Class Structure showing the separation between Problem Domain and Search Logic.
+#+NAME: fig:astar_structure
+#+ATTR_LATEX: :width 0.8\textwidth
+[[../diagrams/AStar.png]]
+
+*** Memory Management and Path Reconstruction
+When a node is extracted from the frontier, it is immediately inserted into the explored set. Since =std::set= iterators in C++ guarantee pointer stability (elements are not moved in memory upon new insertions), we use the address of the node /inside/ the set as the canonical parent pointer for its children. This allows for safe and efficient path reconstruction by traversing the pointers backwards from the goal. To be precise, at the end of the search the explored set is sufficient to reconstruct the whole search tree of the algorithm.
+
+To check for memory leaks, the code has been successfully tested with =valgrind=, which did not find any errors.
+
+*** Heuristic and Cost Function
+For the N-Queens problem, a *Min-Conflicts* heuristic was employed. The heuristic counts the number of pairs of attacking queens. The cost function is unitary (uniform step cost), meaning $g(n)$ simply represents the depth of the tree.
+
+** Task 2.2: Implementation of SAT Reduction
+For the second approach, I chose to reduce the N-Queens problem to a Satisfiability (SAT) problem. This method consists of mapping the high-level constraints of the chess board into Conjunctive Normal Form (CNF) and then delegating the actual solving to an efficient off-the-shelf solver.
+
+*** The Pipeline
+The solution is implemented as a pipeline consisting of three distinct stages: Generation, Solving, and Interpretation. Figure [[fig:sat_flow]] details the data flow through these stages.
+
+#+CAPTION: Flow diagram of the SAT Reduction pipeline, detailing the generation of DIMACS clauses and the interpretation of MiniSAT output.
+#+NAME: fig:sat_flow
+#+ATTR_LATEX: :width 1.0\textwidth
+[[../diagrams/SAT.png]]
+
+*** Variable Mapping and Constraints
+I defined a boolean variable $q_{i,j}$ which is true if and only if a queen is placed at column $i$ and row $j$ (mind the switch between columns and rows with respect to the usual indexing). These variables are mapped to linear DIMACS integers using the mapping $Var(col, row) = (col \times N) + row + 1$.
+
+The core logic is to ensure that for every queen placed on the board, no other piece exists in its line of sight. This requirement is naturally expressed by the following logical implication for every square $(i, j)$:
+
+\begin{align*}
+\bigwedge_{i=1}^{N} \bigwedge_{j=1}^{N} \Bigg( q_{ij} \to & \left( \bigwedge_{\substack{l=1 \\ l \neq i}}^{N} \neg q_{lj} \right) \wedge \\
+& \left( \bigwedge_{\substack{m=1 \\ m \neq j}}^{N} \neg q_{im} \right) \wedge \\
+& \left( \bigwedge_{(r, t) \in S_{ij}} \neg q_{rt} \right) \Bigg)
+\end{align*}
+
+Where:
+- $i, l, r$ represent column indices.
+- $j, m, t$ represent row indices.
+- $S_{ij}$ is the set of index pairs corresponding to the diagonals of $(i, j)$, formally defined as:
+\[
+S_{ij} = \{ (r, t) \mid 1 \le r,t \le N, (r,t) \neq (i,j), |r-i| = |t-j| \}
+\]
+
+To translate this into a format the solver can understand (CNF), I relied on the logical equivalence $A \to B \equiv \neg A \lor B$.
+\[
+q_{ij} \to (\text{Constraint}_1 \land \dots) \equiv \neg q_{ij} \lor (\text{Constraint}_1 \land \dots) \equiv (\neg q_{ij} \lor \text{Constraint}_1) \land \dots
+\]
+
+This transformation results in the final CNF formula for the conflicts constraints, which states "a queen here implies no queen there", where /there/ is a row, a column or a diagonal.
+
+\begin{align*}
+\bigwedge_{i=1}^{N} \bigwedge_{j=1}^{N} \Bigg( & \left( \bigwedge_{\substack{l=1 \\ l \neq i}}^{N} (\neg q_{ij} \lor \neg q_{lj}) \right) \wedge \\
+& \left( \bigwedge_{\substack{m=1 \\ m \neq j}}^{N} (\neg q_{ij} \lor \neg q_{im}) \right) \wedge \\
+& \left( \bigwedge_{(r, t) \in S_{ij}} (\neg q_{ij} \lor \neg q_{rt}) \right) \Bigg)
+\end{align*}
+
+However, this would not be enough since a viable solution could be $q_{ij}=0\forall i\forall j$. To ensure the board isn't just left empty we need to ask that at least one queen must be placed in every column. Luckily enough, this requirement is already in CNF format:
+
+\[
+\bigwedge_{i=1}^{N} \left( \bigvee_{j=1}^{N} q_{ij} \right)
+\]
+
+*** Implementation Details
+To ensure efficiency during the generation phase, I calculated the total number of clauses mathematically in $O(1)$ time using combinatorial formulas (combinations of $N$ and diagonals) rather than counting them via iteration. This optimization allows the DIMACS header to be written immediately, streamlining the file generation process.
+
+The total number of clauses is the sum of the completeness constraints ($N$) and the conflicts constraints. The latter constraints can be decomposed into:
+1. *Rows and Columns:* There are $2N$ such lines (rows + columns), each containing $N$ queens. The number of mutually exclusive pairs in a set of size $N$ is $\binom{N}{2}$. Thus, row and column conflicts contribute $2N\binom{N}{2}$.
+2. *Diagonals:* Counting diagonal conflicts was more complex as diagonal lengths vary. For a single direction (e.g., top-left to bottom-right), we have one main diagonal of length $N$, and pairs of diagonals of lengths $N-1, N-2, \dots, 2$. The total number of pairs is:
+   \[
+   C_{diag} = \binom{N}{2} + 2\sum_{k=2}^{N-1} \binom{k}{2}
+   \]
+   By applying the /Hockey-stick identity/ $\sum_{i=r}^{n} \binom{i}{r} = \binom{n+1}{r+1}$, this simplifies elegantly to:
+   \[
+   C_{diag} = \binom{N}{2} + 2\binom{N}{3}
+   \]
+   Since there are two directions (main and anti-diagonals), the total diagonal clauses are $2 \times C_{diag}$.
+
+The final formula implemented in the writer is:
+\[
+\text{Total Clauses} = N + 2N\binom{N}{2} + 2\left[ \binom{N}{2} + 2\binom{N}{3} \right]
+\]
+This allows the DIMACS header (which requires the total clause count) to be written immediately.
+
+As for the solver, I landed on **MiniSAT**, which I thought suited the task perfectly. MiniSAT is small and does exactly what I need while providing nothing more—even though its documentation claims it has been updated year after year after winning the industrial categories of the SAT 2005 competition. My C++ implementation invokes the solver via a system call, capturing the output in a temporary file. Upon a =SATISFIABLE= result, the output stream of positive literals is parsed, inversely mapped back to $(col, row)$ coordinates, and reconstructed into the standard board representation used by the A* implementation (which is the one used in standard chess whenever \(N\in [1, 8]\)).
+
+* Task 3: Experimental Results
+I performed benchmarks on both implementations by scaling the problem size $N$. For A*, I measured the execution time, the number of nodes expanded, and the maximum frontier size. For the SAT reduction, I measured the execution time, the total number of variables, and the total number of clauses. I ran one additional test for each of the problems as well, but I decided not to include their plots in the report for brevity; they can however be found in the =diagrams= folder as =AStarPlot2= and =SATplot2=. The former shows the mean and standard variation of the aforementioned metrics instead of the result of a simple run. To obtain them I run the algorithm ten times for each board size \(N\). The latter is just an extended version of the first SAT plot, with N going all the way to \(128\). The results really are similar to the ones presented here but they can be interesting to look at anyway.
+
+** A* Performance
+The performance of the A* algorithm (Figure [[fig:astar_performance]]) clearly demonstrates the exponential nature of the problem. While the *Min-Conflicts* heuristic effectively guides the search for smaller instances, the search space explodes rapidly as $N$ increases.
+Notably, even with a heuristic, the number of expanded nodes and the memory usage (frontier size) grow drastically. This confirms that while A* is complete and optimal, it is heavily constrained by memory and time when applied to large state spaces without a highly specialized heuristic (or whenever the implementation though optimal is not as efficient as it may possibly be).
+
+#+CAPTION: A* Performance Metrics (Log Scale). The exponential trend in time and memory usage is evident as N increases.
+#+NAME: fig:astar_performance
+#+ATTR_LATEX: :width 1.0\textwidth
+[[../diagrams/AStarPlot1.png]]
+
+** SAT Reduction Performance
+In contrast, the SAT reduction approach (Figure [[fig:sat_performance]]) proved to be significantly more efficient for finding a feasible solution. The solver time remains relatively low even for $N=32$, a size where the basic A* implementation begins to struggle significantly.
+
+#+CAPTION: SAT Reduction Performance Metrics. Note the superior execution time compared to A*. Clauses and Variables now increase in polynomial time as we computed in the SAT section.
+#+NAME: fig:sat_performance
+#+ATTR_LATEX: :width 1.0\textwidth
+[[../diagrams/SATplot1.png]]
+
+* Testing: How to Run the Code
+To ensure reproducibility, I encapsulated the entire build and execution environment within a Docker container. This eliminates dependency issues and ensures that the benchmarks run in a consistent environment.
+
+** The Docker Environment
+I created a =Dockerfile= based on the =ubuntu:noble= image (which is the linux distribution and version I used for testing). It automatically installs all necessary dependencies, including the C++ compiler (=g++=), the build tools, and crucially, the **MiniSAT** solver. I also included =valgrind= for memory profiling and =tmux= for session management.
+
+** Execution Instructions
+To run the environment, simply execute the provided bash script from the =docker= directory:
+
+#+BEGIN_SRC sh
+cd docker
+chmod u+x runcontainer.bash
+./runcontainer.bash
+#+END_SRC
+
+This script builds the image (tagged =homework-ai=) and launches an interactive shell inside the container. Once inside, the source code is available in the =src= directory.
+
+To reproduce the experiments, one can compile and run the benchmark suites using the following commands:
+
+#+BEGIN_SRC sh
+# --- Run A* Benchmarks ---
+cd AStarTests
+g++ -g -Wall benchmark-astar.cpp -o benchmark-astar
+./benchmark-astar > results.m
+
+# --- Run SAT Benchmarks ---
+cd ../SAT
+g++ -g -Wall benchmark-sat.cpp -o benchmark-sat
+./benchmark-sat
+#+END_SRC
+
+The benchmark executables can still generate Octave script files (=results.m= and =results_sat.m=), but I decided against adding octave in the docker container since I did not want to create an image which was too big. The =.m= files can still be extracted and run from an octave installation (=sudo apt install octave=) or even MATLAB. As said in the =README=, I also decided not to build a single test file for both SAT and A*, since as we have seen here they are qualitatively different both in how they work and in the code they use. Of course, they still can be both tested directly from C++, as it was requested.
